@@ -59,9 +59,11 @@ def throughput(model: Llama, path: Path) -> dict[str, list[float]]:
     for batch in BATCHES:
         prompts = torch.randint(100, 40_000, (batch, PROMPT)).tolist()
         result["ours"].append(batch * NEW / _timed(partial(cached, model, prompts, NEW), repeats=2))
+        ids = torch.tensor(prompts, device=DEVICE)
         generate = partial(
             theirs.generate,
-            torch.tensor(prompts, device=DEVICE),
+            ids,
+            attention_mask=torch.ones_like(ids),
             max_new_tokens=NEW,
             min_new_tokens=NEW,
             do_sample=False,

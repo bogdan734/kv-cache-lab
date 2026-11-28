@@ -62,3 +62,11 @@ def test_padding_leaves_no_nans_in_the_cache(ours, prompts):
     with torch.no_grad():
         ours(ids, (keep.cumsum(1) - 1).clamp(min=0), keep, cache)
     assert not torch.isnan(cache.k).any() and not torch.isnan(cache.v).any()
+
+
+def test_half_precision_runs_and_keeps_its_dtype(path, prompts):
+    half = Llama.from_hf(path, DEVICE, torch.bfloat16)
+    ids = torch.tensor([prompts[0]])
+    with torch.no_grad():
+        logits = half(ids, torch.arange(ids.shape[1])[None], torch.ones_like(ids, dtype=torch.bool))
+    assert logits.dtype == torch.bfloat16

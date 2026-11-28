@@ -67,7 +67,9 @@ class Llama(nn.Module):
         """Logits for ids [batch, steps] at positions [batch, steps]. keep [batch, total] marks the key
         positions that are real tokens (False for left padding); total is cache.length + steps."""
         freqs = positions[..., None].float() * self.inv_freq
-        cos, sin = torch.cat([freqs, freqs], -1).cos(), torch.cat([freqs, freqs], -1).sin()
+        angles = torch.cat([freqs, freqs], -1)  # computed in fp32, then cast like transformers does
+        dtype = self.embed.weight.dtype
+        cos, sin = angles.cos().to(dtype), angles.sin().to(dtype)
         steps, total = ids.shape[1], keep.shape[1]
         causal = torch.ones(steps, total, dtype=torch.bool, device=ids.device).tril(total - steps)
         # a padding query sees only itself, so no row is fully masked (that would put NaNs into the cache)
