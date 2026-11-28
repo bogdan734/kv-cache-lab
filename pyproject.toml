@@ -1,0 +1,13 @@
+[project]
+name = "kv-cache-lab"
+version = "0.1.0"
+description = "A hand-written SmolLM2 decoder: no cache, KV cache and batched decoding, checked against transformers and measured."
+requires-python = ">=3.11"
+license = "Apache-2.0"
+
+[tool.ruff]
+line-length = 120
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

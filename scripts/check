@@ -1,0 +1,7 @@
+#!/bin/sh
+# Lint and test. Red means not done.
+set -eu
+cd "$(dirname "$0")/.."
+ruff check .
+ruff format --check .
+python3 -m pytest -q
