@@ -1,5 +1,6 @@
 import argparse
 import json
+import statistics
 import time
 from collections.abc import Sequence
 from functools import partial
@@ -29,13 +30,16 @@ def _sync():
 
 
 def _timed(fn, repeats: int = 5) -> float:
+    """Median seconds per call after one warm-up; the median ignores a repeat slowed by another process."""
     fn()
     _sync()
-    start = time.perf_counter()
+    times = []
     for _ in range(repeats):
+        start = time.perf_counter()
         fn()
-    _sync()
-    return (time.perf_counter() - start) / repeats
+        _sync()
+        times.append(time.perf_counter() - start)
+    return statistics.median(times)
 
 
 @torch.no_grad()
@@ -58,7 +62,7 @@ def throughput(model: Llama, path: Path) -> dict[str, list[float]]:
     result = {"ours": [], "transformers": []}
     for batch in BATCHES:
         prompts = torch.randint(100, 40_000, (batch, PROMPT)).tolist()
-        result["ours"].append(batch * NEW / _timed(partial(cached, model, prompts, NEW), repeats=2))
+        result["ours"].append(batch * NEW / _timed(partial(cached, model, prompts, NEW)))
         ids = torch.tensor(prompts, device=DEVICE)
         generate = partial(
             theirs.generate,
@@ -69,7 +73,7 @@ def throughput(model: Llama, path: Path) -> dict[str, list[float]]:
             do_sample=False,
             pad_token_id=0,
         )
-        result["transformers"].append(batch * NEW / _timed(generate, repeats=2))
+        result["transformers"].append(batch * NEW / _timed(generate))
     return result
 
 
