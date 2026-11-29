@@ -1,0 +1,47 @@
+<!doctype html><html><head><meta charset='utf-8'><title>kv-cache-lab</title><link rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap'><style>
+:root{--bg:#08060F;--panel:#0D0A1A;--line:#221B45;--ink:#F5EFE6;--muted:#A39FCB;--gold:#C8A040;--cyan:#22D3EE;--violet:#A78BFA}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg)}
+body{width:1600px;height:2000px;padding:72px 72px 56px;color:var(--ink);font:400 26px/1.45 'Inter',system-ui,sans-serif;display:flex;flex-direction:column;gap:28px}
+header{display:flex;flex-direction:column;gap:14px;padding-bottom:8px}
+.who{font:500 22px 'JetBrains Mono',monospace;color:var(--muted)}
+h1{font:700 76px/1.02 'Inter Tight','Inter',sans-serif;letter-spacing:-0.02em;margin:0;text-wrap:balance}
+h1 em{font-style:normal;color:var(--gold)}
+.sub{font-size:30px;color:var(--muted);max-width:1300px}
+.grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr) auto;gap:24px;flex:1;min-height:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:30px 34px;display:flex;flex-direction:column;gap:14px;min-height:0}
+.panel h2{font:600 30px 'Inter Tight','Inter',sans-serif;margin:0;color:var(--ink)}
+.panel p{margin:0}.hl{color:var(--gold);font-weight:600}.c{color:var(--cyan)}
+.wide{grid-column:1/-1}
+.chart img{flex:1;min-height:0;width:100%;object-fit:contain;display:block}
+ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:14px;counter-reset:s}
+ol li{display:flex;gap:16px;align-items:flex-start}
+ol li::before{counter-increment:s;content:counter(s);flex:none;width:44px;height:44px;border-radius:22px;border:2px solid var(--gold);color:var(--gold);font:600 22px/40px 'JetBrains Mono',monospace;text-align:center}
+pre{margin:0;background:#05040A;border:1px solid var(--line);border-radius:14px;padding:22px 24px;font:400 21px/1.5 'JetBrains Mono',monospace;color:var(--ink);white-space:pre-wrap}
+pre .k{color:var(--violet)}pre .s{color:var(--gold)}pre .m{color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:23px}
+th{font-weight:500;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+td.n{text-align:right}tr.bad td{color:var(--gold)}
+.eq{font:500 26px 'JetBrains Mono',monospace;color:var(--ink);background:#05040A;border:1px solid var(--line);border-radius:14px;padding:16px 20px}
+footer{display:flex;justify-content:space-between;font:500 22px 'JetBrains Mono',monospace;color:var(--muted)}
+</style></head><body><header><div class='who'>Bohdan Havryliuk · github.com/bogdan734/kv-cache-lab</div><h1>What a <em>KV cache</em> buys, measured</h1><div class='sub'>A hand-written SmolLM2 decoder: no cache, KV cache and batched decoding, checked against transformers token for token.</div></header><div class='grid'>
+<div class='panel'><h2>The setup</h2><ol>
+<li><span>The SmolLM2 decoder written by hand in <span class='hl'>158 lines</span>, weights loaded from the public checkpoint.</span></li>
+<li><span>Checked against transformers: same logits, same tokens with and without the cache, alone and in a padded batch.</span></li>
+<li><span>Timed on an M3 Max in fp16, median of five repeats per point.</span></li></ol></div>
+<div class='panel'><h2>The verdict</h2>
+<p>With the cache the next token costs <span class='hl'>10 ms</span> at any context length. Without it, <span class='hl'>137 ms</span> at 2,048 tokens.</p>
+<p>Decoding 64 sequences together gives <span class='hl'>18&times;</span> the tokens per second of one.</p>
+<div class='eq'>per token: n positions &rarr; 1 position</div></div>
+<div class='panel wide chart'><h2>Cost of one more token, and throughput by batch size</h2><img src='bench.png'></div>
+<div class='panel'><h2>Milliseconds for the next token</h2><table>
+<tr><th>tokens in context</th><th>no cache</th><th>KV cache</th></tr>
+<tr><td>64</td><td class='n'>15.9</td><td class='n'>10.0</td></tr>
+<tr><td>512</td><td class='n'>31.6</td><td class='n'>10.2</td></tr>
+<tr><td>1,024</td><td class='n'>59.3</td><td class='n'>10.1</td></tr>
+<tr><td>2,048</td><td class='n hl'>136.7</td><td class='n hl'>10.5</td></tr></table>
+<p class='sub' style='font-size:22px'>Throughput matches transformers.generate within 6% at 5 of 7 batch sizes.</p></div>
+<div class='panel'><h2>Easy to get wrong</h2>
+<p>A padding position with nothing to attend to returns <span class='hl'>NaN</span>, and the cache keeps it. Here a padding query attends to itself.</p>
+<p>Rotary positions must count real tokens, or a padded batch stops matching the same prompt decoded alone.</p></div>
+</div><footer><span>python -m kvlab.bench · scripts/check</span><span>Apache-2.0</span></footer></body></html>
